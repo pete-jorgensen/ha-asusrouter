@@ -35,6 +35,7 @@
           "interfaces": "Interfaces to monitor",
           "events": "Home Assistant events",
           "security": "Security options",
+          "firmware": "Firmware sources",
           "finish": "Save and finish"
         }
       },
@@ -101,6 +102,14 @@
         "data": {
           "hide_passwords": "Hide passwords from sensors and attributes"
         }
+      },
+      "firmware": {
+        "title": "Firmware sources",
+        "description": "Read the Asuswrt-Merlin release feed for this router's model, in addition to the router's own update check. Installing uploads the verified image through the router's firmware-upgrade page and reboots it.",
+        "data": {
+          "merlin_firmware": "Show the newest Asuswrt-Merlin release for this model",
+          "merlin_install": "Allow installing Asuswrt-Merlin from Home Assistant (uploads the image and reboots the router)"
+        }
       }
     },
     "error": {
@@ -133,6 +142,7 @@
           "interfaces": "Interfaces to monitor",
           "events": "Home Assistant events",
           "security": "Security options",
+          "firmware": "Firmware sources",
           "finish": "Save and finish",
           "device": "Identification and connection parameters"
         }
@@ -217,6 +227,14 @@
         "title": "Security",
         "data": {
           "hide_passwords": "Hide passwords from sensors and attributes"
+        }
+      },
+      "firmware": {
+        "title": "Firmware sources",
+        "description": "Read the Asuswrt-Merlin release feed for this router's model, in addition to the router's own update check. Installing uploads the verified image through the router's firmware-upgrade page and reboots it.",
+        "data": {
+          "merlin_firmware": "Show the newest Asuswrt-Merlin release for this model",
+          "merlin_install": "Allow installing Asuswrt-Merlin from Home Assistant (uploads the image and reboots the router)"
         }
       }
     },

@@ -4,6 +4,9 @@
 
 <div align=center><img src="https://asusrouter.vaskivskyi.com/logo.svg" width="300px"></div>
 
+> **This is a fork of [Vaskivskyi/ha-asusrouter](https://github.com/Vaskivskyi/ha-asusrouter).**
+> What is different here: the `merlin-firmware` branch adds **[Asuswrt-Merlin](https://www.asuswrt-merlin.net/) as a firmware source** — a second update entity that reads Merlin's own release feed for your router's model, shows the release notes, and can install the release by uploading the verified image through the router's firmware-upgrade page (Merlin routers cannot auto-install). Read the `merlin-firmware` branch; `main` mirrors upstream's released line. See [Asuswrt-Merlin firmware source](#asuswrt-merlin-firmware-source) below.
+
 ## Monitor and control your AsusWRT-powered router from Home Assistant
 
 `AsusRouter` is a custom integration for Home Assistant to monitor and control your AsusWRT (and [AsusWRT-Merlin](https://www.asuswrt-merlin.net/))-powered router using the [AsusRouter](https://github.com/Vaskivskyi/asusrouter) python library.
@@ -21,6 +24,26 @@ It is recommended to use an HTTPS connection to your router (SSL). While both th
 ### Connected devices number
 
 The integration might show a different number of connected devices compared to the WebUI network map. In this case, refer to the number of devices shown in the `AiMesh` section of the WebUI. Those two are different regardless of the actual use of AiMesh.
+
+## Asuswrt-Merlin firmware source
+
+The router's own "check for update" only ever consults the feed of the firmware it runs: a stock router never hears about Merlin, and a Merlin router hears about new Merlin releases but has no way to install them itself (Merlin ships no auto-upgrade; the web UI's *Upload* button is the only path). This fork adds Merlin's feed as a source the integration reads directly.
+
+**Enable it:** *Settings → Devices & services → AsusRouter → Configure → Firmware sources*.
+
+| Option | Effect |
+| --- | --- |
+| *Show the newest Asuswrt-Merlin release for this model* | Adds `update.<router>_asuswrt_merlin_firmware`. `installed_version` is the running firmware and `latest_version` the newest Merlin release for the model, both in Merlin's notation (`3004.388.12_2`), compared numerically so `3.0.0.4.388.9_2` and `3004.388.9_2` are the same version. Release notes come from Merlin's feed. Checked every 6 hours; the feed is read from `fwupdate.asuswrt-merlin.net`, the same host the firmware itself uses. |
+| *Allow installing Asuswrt-Merlin from Home Assistant* | Off by default. When on, the entity offers **Install**: the release zip is downloaded from SourceForge, the image inside is verified against the bundled `sha256sum`, and it is uploaded to the router through `upgrade.cgi` exactly as the web UI's *Upload* does. The router validates the image, writes it and reboots — expect 3–5 minutes of downtime. |
+
+Things to know before turning on install:
+
+- **AiMesh:** update nodes before the controller, one at a time. A Merlin node never installs by itself, so this is the way to update a node from Home Assistant.
+- **Stock → Merlin** is a supported first install on every model Merlin lists, and **Merlin → Merlin** within the same branch (`3004.388.x`) needs no factory reset. Crossing branches (`3004` → `3006`) follows Merlin's own advice: a reset is "not a bad idea".
+- The router must have enough free RAM to hold the image (~80–90 MB). Rebooting a router with a very long uptime before installing is a good habit.
+- Models are matched by the router's `productid`; retail siblings that share an image are mapped (`RT-AX86S` → `RT-AX86U`, `RT-AX3000` → `RT-AX58U`). A model not in Merlin's manifest gets no entity.
+
+This lives in `custom_components/asusrouter/modules/merlin.py` (feed, image, upload) and `update.py` (`ARMerlinUpdate`); tests in `tests/test_merlin.py`.
 
 ## :loudspeaker: Do you want to add AsusRouter to the default HA Core integrations?
 

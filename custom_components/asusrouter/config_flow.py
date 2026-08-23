@@ -52,6 +52,8 @@ from .const import (
     CONF_DEFAULT_INTERFACES,
     CONF_DEFAULT_INTERVALS,
     CONF_DEFAULT_LATEST_CONNECTED,
+    CONF_DEFAULT_MERLIN_FIRMWARE,
+    CONF_DEFAULT_MERLIN_INSTALL,
     CONF_DEFAULT_MODE,
     CONF_DEFAULT_PORT,
     CONF_DEFAULT_SCAN_INTERVAL,
@@ -68,6 +70,8 @@ from .const import (
     CONF_LABELS_INTERFACES,
     CONF_LABELS_MODE,
     CONF_LATEST_CONNECTED,
+    CONF_MERLIN_FIRMWARE,
+    CONF_MERLIN_INSTALL,
     CONF_MODE,
     CONF_SPLIT_INTERVALS,
     CONF_TRACK_DEVICES,
@@ -95,6 +99,7 @@ from .const import (
     STEP_EVENTS,
     STEP_FIND,
     STEP_FINISH,
+    STEP_FIRMWARE,
     STEP_INTERFACES,
     STEP_INTERVALS,
     STEP_OPERATION,
@@ -649,6 +654,32 @@ def _create_form_security(
     return vol.Schema(schema)
 
 
+def _create_form_firmware(
+    user_input: dict[str, Any] | None = None,
+) -> vol.Schema:
+    """Create a form for the `firmware` step."""
+
+    if not user_input:
+        user_input = {}
+
+    schema = {
+        vol.Required(
+            CONF_MERLIN_FIRMWARE,
+            default=user_input.get(
+                CONF_MERLIN_FIRMWARE, CONF_DEFAULT_MERLIN_FIRMWARE
+            ),
+        ): cv.boolean,
+        vol.Required(
+            CONF_MERLIN_INSTALL,
+            default=user_input.get(
+                CONF_MERLIN_INSTALL, CONF_DEFAULT_MERLIN_INSTALL
+            ),
+        ): cv.boolean,
+    }
+
+    return vol.Schema(schema)
+
+
 # <- FORMS
 
 
@@ -797,6 +828,7 @@ class ARFlowHandler(ConfigFlow, domain=DOMAIN):
             STEP_INTERFACES,
             STEP_EVENTS,
             STEP_SECURITY,
+            STEP_FIRMWARE,
             STEP_FINISH,
         ]
 
@@ -916,6 +948,26 @@ class ARFlowHandler(ConfigFlow, domain=DOMAIN):
 
         return await self.async_step_options()
 
+    # Firmware sources
+    async def async_step_firmware(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Firmware step: the Asuswrt-Merlin feed next to Asus's own."""
+
+        step_id = STEP_FIRMWARE
+
+        if not user_input:
+            user_input = self._options.copy()
+            return self.async_show_form(
+                step_id=step_id,
+                data_schema=_create_form_firmware(user_input),
+            )
+
+        self._options.update(user_input)
+
+        return await self.async_step_options()
+
     # Step Finish
     async def async_step_finish(
         self,
@@ -974,6 +1026,7 @@ class AROptionsFlowHandler(OptionsFlow):
             STEP_INTERFACES,
             STEP_EVENTS,
             STEP_SECURITY,
+            STEP_FIRMWARE,
             STEP_FINISH,
         ]
 
@@ -1165,6 +1218,26 @@ class AROptionsFlowHandler(OptionsFlow):
             return self.async_show_form(
                 step_id=step_id,
                 data_schema=_create_form_security(user_input),
+            )
+
+        self._options.update(user_input)
+
+        return await self.async_step_options()
+
+    # Firmware sources
+    async def async_step_firmware(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Firmware step: the Asuswrt-Merlin feed next to Asus's own."""
+
+        step_id = STEP_FIRMWARE
+
+        if not user_input:
+            user_input = self._options.copy()
+            return self.async_show_form(
+                step_id=step_id,
+                data_schema=_create_form_firmware(user_input),
             )
 
         self._options.update(user_input)
