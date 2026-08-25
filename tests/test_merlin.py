@@ -192,8 +192,8 @@ def test_running_merlin_cannot_always_say():
     assert merlin.running_merlin(object(), None) is None
 
 
-def test_normalise_mode_keeps_the_legacy_boolean_meaning():
-    """An entry configured before auto-detection keeps the choice it made."""
+def test_normalise_mode_reads_a_stored_boolean_as_an_explicit_choice():
+    """A boolean in the options is a yes or a no, not an unset value."""
     assert merlin.normalise_mode(True) == merlin.MODE_ENABLED
     assert merlin.normalise_mode(False) == merlin.MODE_DISABLED
 

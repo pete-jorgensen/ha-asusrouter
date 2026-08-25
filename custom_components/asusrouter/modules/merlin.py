@@ -386,11 +386,10 @@ def running_merlin(
 
 
 def normalise_mode(value: Any) -> str:
-    """Read the stored option, whatever generation wrote it.
+    """Read the stored option in any form a config entry may hold it.
 
-    The option was a plain boolean before auto-detection existed; an entry
-    configured then still holds True/False and must keep meaning what the user
-    chose, not silently become `auto`.
+    A stored boolean is an explicit yes or no and keeps meaning that, rather
+    than being reinterpreted as `auto`.
     """
 
     if isinstance(value, bool):

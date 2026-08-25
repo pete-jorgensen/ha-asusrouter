@@ -5,7 +5,7 @@
 <div align=center><img src="https://asusrouter.vaskivskyi.com/logo.svg" width="300px"></div>
 
 > **This is a fork of [Vaskivskyi/ha-asusrouter](https://github.com/Vaskivskyi/ha-asusrouter).**
-> What is different here: the `merlin-firmware` branch adds **[Asuswrt-Merlin](https://www.asuswrt-merlin.net/) as a firmware source** — a second update entity that reads Merlin's own release feed for your router's model, shows the release notes, and can install the release by uploading the verified image through the router's firmware-upgrade page (Merlin routers cannot auto-install). Read the `merlin-firmware` branch; `main` mirrors upstream's released line. See [Asuswrt-Merlin firmware source](#asuswrt-merlin-firmware-source) below.
+> What is different here: the `merlin-firmware` branch adds **[Asuswrt-Merlin](https://www.asuswrt-merlin.net/) as a firmware source** — a second update entity that reads Merlin's own release feed for your router's model, shows the release notes, and can install the release by uploading the verified image through the router's firmware-upgrade page (Merlin routers cannot auto-install). This is that branch; `main` mirrors upstream's released line. See [Asuswrt-Merlin firmware source](#asuswrt-merlin-firmware-source) below.
 
 ## Monitor and control your AsusWRT-powered router from Home Assistant
 
