@@ -335,3 +335,81 @@ def describe(release: MerlinRelease | None) -> dict[str, Any]:
         "merlin_release_note": release.release_note,
         "merlin_download_url": release.download_url,
     }
+
+
+# --- Is this router already running Merlin? ------------------------------
+#
+# The firmware source is a per-router fact, not a per-integration preference:
+# a stock router wants the Merlin feed as an alternative to consider, a Merlin
+# router wants it as its real update channel, and an AiMesh node running stock
+# wants neither. `MODE_AUTO` reads the router and decides, so neither case
+# needs a hand-set option.
+
+MODE_AUTO = "auto"
+MODE_ENABLED = "enabled"
+MODE_DISABLED = "disabled"
+MODES = (MODE_AUTO, MODE_ENABLED, MODE_DISABLED)
+
+# A stock Asus version carries the buildno as its last field and no extension
+# (3.0.0.4.388_24762); Merlin carries a small build plus an extension
+# (3.0.0.4.388.9_2). Only used when the identity flag is unavailable.
+STOCK_BUILD_MIN = 1000
+
+
+def running_merlin(
+    identity: Any = None, firmware: str | None = None
+) -> bool | None:
+    """Whether the router is running Asuswrt-Merlin.
+
+    The authority is the library's own `identity.merlin`, which it sets when
+    the router answers on the `sysinfo` endpoint — a page only Merlin serves.
+    When there is no identity to read (the entry has not connected yet, or an
+    older library), fall back to the shape of the running version string.
+
+    Returns None when neither signal is available, so a caller can tell
+    "not Merlin" from "cannot say".
+    """
+
+    flag = getattr(identity, "merlin", None)
+    if isinstance(flag, bool):
+        return flag
+
+    if not firmware:
+        return None
+    text = str(firmware)
+    if "merlin" in text.lower():
+        return True
+    version = parse_version(text)
+    if version is None:
+        return None
+    return version.ext > 0 and version.build < STOCK_BUILD_MIN
+
+
+def normalise_mode(value: Any) -> str:
+    """Read the stored option, whatever generation wrote it.
+
+    The option was a plain boolean before auto-detection existed; an entry
+    configured then still holds True/False and must keep meaning what the user
+    chose, not silently become `auto`.
+    """
+
+    if isinstance(value, bool):
+        return MODE_ENABLED if value else MODE_DISABLED
+    if value in MODES:
+        return str(value)
+    return MODE_AUTO
+
+
+def wanted(mode: Any, detected: bool | None) -> bool:
+    """Whether to create the Merlin entity for this router.
+
+    In `auto`, an undetermined detection (None) counts as no: a router we
+    could not read is not one to point a firmware feed at.
+    """
+
+    resolved = normalise_mode(mode)
+    if resolved == MODE_ENABLED:
+        return True
+    if resolved == MODE_DISABLED:
+        return False
+    return detected is True

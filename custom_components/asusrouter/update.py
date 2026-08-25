@@ -62,10 +62,20 @@ async def async_setup_entry(
         hass, config_entry, async_add_entities, updates, ARUpdate
     )
 
-    if config_entry.options.get(
-        CONF_MERLIN_FIRMWARE, CONF_DEFAULT_MERLIN_FIRMWARE
-    ):
-        await _async_setup_merlin(hass, config_entry, async_add_entities)
+    await _async_setup_merlin(hass, config_entry, async_add_entities)
+
+
+def _installed_firmware(
+    firmware_data: dict[str, Any] | None,
+) -> str | None:
+    """Read the version the router reports it is running."""
+
+    if not firmware_data:
+        return None
+    coordinator = firmware_data.get(COORDINATOR)
+    data = getattr(coordinator, "data", None) or {}
+    current = data.get("current")
+    return str(current) if current else None
 
 
 async def _async_setup_merlin(
@@ -73,10 +83,26 @@ async def _async_setup_merlin(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Asuswrt-Merlin update entity."""
+    """Set up the Asuswrt-Merlin update entity, if this router wants one."""
 
     router: ARDevice = hass.data[DOMAIN][config_entry.entry_id][ASUSROUTER]
     firmware_data = router.sensor_coordinator.get(FIRMWARE)
+
+    mode = config_entry.options.get(
+        CONF_MERLIN_FIRMWARE, CONF_DEFAULT_MERLIN_FIRMWARE
+    )
+    detected = merlin.running_merlin(
+        router.bridge.identity, _installed_firmware(firmware_data)
+    )
+    if not merlin.wanted(mode, detected):
+        _LOGGER.debug(
+            "No Merlin firmware entity for %s: mode=%s, running Merlin=%s",
+            router.mac,
+            merlin.normalise_mode(mode),
+            detected,
+        )
+        return
+
     if firmware_data is None:
         _LOGGER.warning(
             "Merlin firmware entity needs the firmware sensors; none for %s",
@@ -117,6 +143,7 @@ async def _async_setup_merlin(
                 firmware_data[COORDINATOR],
                 router,
                 allow_install=allow_install,
+                running_merlin=detected,
             )
         ]
     )
@@ -205,6 +232,7 @@ class ARMerlinUpdate(CoordinatorEntity, UpdateEntity):
         firmware_coordinator: DataUpdateCoordinator,
         router: ARDevice,
         allow_install: bool = False,
+        running_merlin: bool | None = None,
     ) -> None:
         """Initialize."""
 
@@ -213,6 +241,7 @@ class ARMerlinUpdate(CoordinatorEntity, UpdateEntity):
         self.api = router.bridge.api
         self._firmware_coordinator = firmware_coordinator
         self._allow_install = allow_install
+        self._running_merlin = running_merlin
 
         self._attr_name = f"{router._conf_name} Asuswrt-Merlin firmware"  # noqa: SLF001
         self._attr_unique_id = to_unique_id(f"{router.mac}_merlin_firmware")
@@ -291,6 +320,7 @@ class ARMerlinUpdate(CoordinatorEntity, UpdateEntity):
         data = dict(self.coordinator.data or {})
         data.pop("release", None)
         data["install_allowed"] = self._allow_install
+        data["running_merlin"] = self._running_merlin
         return data
 
     async def async_install(

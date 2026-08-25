@@ -49,6 +49,11 @@ from .dataclass import (
     ARSwitchDescription,
     ARUpdateDescription,
 )
+from .modules.merlin import (
+    MODE_AUTO as MERLIN_MODE_AUTO,
+    MODE_DISABLED as MERLIN_MODE_DISABLED,
+    MODE_ENABLED as MERLIN_MODE_ENABLED,
+)
 
 # INTEGRATION DATA -->
 
@@ -483,6 +488,18 @@ CONF_HIDE_PASSWORDS = "hide_passwords"
 CONF_INTERFACES = "interfaces"
 CONF_MERLIN_FIRMWARE = "merlin_firmware"
 CONF_MERLIN_INSTALL = "merlin_install"
+# Firmware-source modes live in `modules/merlin.py` so that module stays
+# importable (and testable) without Home Assistant.
+CONF_VALUES_MERLIN_FIRMWARE = [
+    MERLIN_MODE_AUTO,
+    MERLIN_MODE_ENABLED,
+    MERLIN_MODE_DISABLED,
+]
+CONF_LABELS_MERLIN_FIRMWARE = {
+    MERLIN_MODE_AUTO: "Automatic (only when the router runs Merlin)",
+    MERLIN_MODE_ENABLED: "Always show the Merlin release",
+    MERLIN_MODE_DISABLED: "Never",
+}
 CONF_INTERVAL = "interval_"
 CONF_INTERVAL_DEVICES = CONF_INTERVAL + DEVICES
 CONF_INTERVALS = [
@@ -527,7 +544,7 @@ CONF_DEFAULT_EVENT: dict[str, bool] = {
 }
 CONF_DEFAULT_HIDE_PASSWORDS = False
 CONF_DEFAULT_INTERFACES = [WAN.upper()]
-CONF_DEFAULT_MERLIN_FIRMWARE = False
+CONF_DEFAULT_MERLIN_FIRMWARE = MERLIN_MODE_AUTO
 CONF_DEFAULT_MERLIN_INSTALL = False
 CONF_DEFAULT_INTERVALS = {CONF_INTERVAL + FIRMWARE: 600}
 CONF_DEFAULT_LATEST_CONNECTED = 5
@@ -589,6 +606,8 @@ CONF_REQ_RELOAD = [
     CONF_INTERFACES,
     CONF_INTERVAL_DEVICES,
     CONF_LATEST_CONNECTED,
+    CONF_MERLIN_FIRMWARE,
+    CONF_MERLIN_INSTALL,
     CONF_MODE,
     CONF_SPLIT_INTERVALS,
     CONF_SCAN_INTERVAL,

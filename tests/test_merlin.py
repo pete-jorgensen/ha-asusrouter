@@ -147,3 +147,76 @@ def test_download_url():
         "https://sourceforge.net/projects/asuswrt-merlin/files/RT-AX88U/Release/"
         "RT-AX88U_3004_388.12_2.zip/download"
     )
+
+
+# --- detecting whether the router already runs Merlin --------------------
+
+
+class _Identity:
+    """Enough of the library's AsusDevice for the detection to read."""
+
+    def __init__(self, merlin_flag):
+        self.merlin = merlin_flag
+
+
+def test_running_merlin_reads_the_identity_flag():
+    """The library's own flag is the authority when it is there."""
+    assert merlin.running_merlin(_Identity(True)) is True
+    assert merlin.running_merlin(_Identity(False)) is False
+
+
+def test_running_merlin_identity_beats_the_version_shape():
+    """A stock-looking version cannot override an identity saying Merlin."""
+    assert merlin.running_merlin(_Identity(True), "3.0.0.4.388_24762") is True
+    assert merlin.running_merlin(_Identity(False), "3.0.0.4.388.9_2") is False
+
+
+def test_running_merlin_falls_back_to_the_version_shape():
+    """With no identity, Merlin's small build + extension gives it away."""
+    assert merlin.running_merlin(None, "3.0.0.4.388.9_2") is True
+    assert merlin.running_merlin(None, "3004.388.12_2") is True
+    # Stock Asus: the buildno is the last field and there is no extension.
+    assert merlin.running_merlin(None, "3.0.0.4.388_24762") is False
+
+
+def test_running_merlin_says_so_by_name():
+    """Some firmwares spell it out."""
+    assert merlin.running_merlin(None, "Merlin 3004.388.12_2") is True
+
+
+def test_running_merlin_cannot_always_say():
+    """No identity and no readable version is None, not False."""
+    assert merlin.running_merlin() is None
+    assert merlin.running_merlin(None, "") is None
+    assert merlin.running_merlin(None, "unknown") is None
+    assert merlin.running_merlin(object(), None) is None
+
+
+def test_normalise_mode_keeps_the_legacy_boolean_meaning():
+    """An entry configured before auto-detection keeps the choice it made."""
+    assert merlin.normalise_mode(True) == merlin.MODE_ENABLED
+    assert merlin.normalise_mode(False) == merlin.MODE_DISABLED
+
+
+def test_normalise_mode_passes_modes_through_and_defaults_to_auto():
+    """Anything unrecognised is auto, the safe default."""
+    for mode in merlin.MODES:
+        assert merlin.normalise_mode(mode) == mode
+    assert merlin.normalise_mode(None) == merlin.MODE_AUTO
+    assert merlin.normalise_mode("nonsense") == merlin.MODE_AUTO
+
+
+def test_wanted_auto_follows_the_detection():
+    """Auto is the whole point: the router decides."""
+    assert merlin.wanted(merlin.MODE_AUTO, True) is True
+    assert merlin.wanted(merlin.MODE_AUTO, False) is False
+    # Undetermined is not a reason to add a firmware feed.
+    assert merlin.wanted(merlin.MODE_AUTO, None) is False
+
+
+def test_wanted_explicit_modes_ignore_the_detection():
+    """An explicit choice is not second-guessed."""
+    assert merlin.wanted(merlin.MODE_ENABLED, False) is True
+    assert merlin.wanted(merlin.MODE_DISABLED, True) is False
+    assert merlin.wanted(True, False) is True
+    assert merlin.wanted(False, True) is False

@@ -68,6 +68,7 @@ from .const import (
     CONF_INTERVALS,
     CONF_LABELS_CLIENT_FILTER,
     CONF_LABELS_INTERFACES,
+    CONF_LABELS_MERLIN_FIRMWARE,
     CONF_LABELS_MODE,
     CONF_LATEST_CONNECTED,
     CONF_MERLIN_FIRMWARE,
@@ -75,6 +76,7 @@ from .const import (
     CONF_MODE,
     CONF_SPLIT_INTERVALS,
     CONF_TRACK_DEVICES,
+    CONF_VALUES_MERLIN_FIRMWARE,
     CONF_VALUES_MODE,
     CONFIGS,
     DOMAIN,
@@ -107,6 +109,7 @@ from .const import (
     STEP_SECURITY,
     UNIQUE_ID,
 )
+from .modules import merlin
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -665,10 +668,17 @@ def _create_form_firmware(
     schema = {
         vol.Required(
             CONF_MERLIN_FIRMWARE,
-            default=user_input.get(
-                CONF_MERLIN_FIRMWARE, CONF_DEFAULT_MERLIN_FIRMWARE
+            default=merlin.normalise_mode(
+                user_input.get(
+                    CONF_MERLIN_FIRMWARE, CONF_DEFAULT_MERLIN_FIRMWARE
+                )
             ),
-        ): cv.boolean,
+        ): vol.In(
+            {
+                mode: CONF_LABELS_MERLIN_FIRMWARE.get(mode, mode)
+                for mode in CONF_VALUES_MERLIN_FIRMWARE
+            }
+        ),
         vol.Required(
             CONF_MERLIN_INSTALL,
             default=user_input.get(
